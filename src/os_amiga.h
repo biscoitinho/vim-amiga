@@ -106,6 +106,9 @@ typedef long off_t;
  * break signal handling.
  */
 #include <signal.h>
+#ifdef HAVE_SYS_TIME_H
+# include <sys/time.h>
+#endif
 
 /*
  * Names for the EXRC, HELP and temporary files.

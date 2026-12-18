@@ -44,4 +44,6 @@ int mch_has_wildcard(char_u *p);
 char_u *mch_getenv(char_u *var);
 int mch_setenv(char *var, char *value, int x);
 int mch_get_random(char_u *buf, int len);
+volatile sig_atomic_t *start_timeout(long msec);
+void stop_timeout(void);
 // vim: ft=c

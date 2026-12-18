@@ -76,6 +76,12 @@ LDFLAGS = -noixemul -lm -lsocket -Wl,-u,___stkinit
 AMIGA_CPU ?=
 CFLAGS += $(AMIGA_CPU)
 LDFLAGS += $(AMIGA_CPU)
+# PROFILE=yes adds reltime() and, with BUILD=huge, :syntime and :profile.
+# The clock comes from timer.device (os_amiga_time.c).
+ifeq ($(PROFILE),yes)
+CFLAGS += -DHAVE_GETTIMEOFDAY -DHAVE_SYS_TIME_H
+SRC += os_amiga_time.c
+endif
 endif
 endif
 endif
@@ -169,6 +175,7 @@ SRC += \
 	os_amiga.c \
 	popupmenu.c \
 	popupwin.c \
+	profiler.c \
 	quickfix.c \
 	regexp.c \
 	register.c \

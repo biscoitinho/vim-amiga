@@ -1666,3 +1666,21 @@ mch_get_random(char_u *buf, int len)
     Close(fh);
     return status;
 }
+
+#ifdef FEAT_RELTIME
+/*
+ * There is no timer signal here, the regexp timeout never fires.
+ */
+static volatile sig_atomic_t amiga_timeout_flag = 0;
+
+    volatile sig_atomic_t *
+start_timeout(long msec UNUSED)
+{
+    return &amiga_timeout_flag;
+}
+
+    void
+stop_timeout(void)
+{
+}
+#endif
