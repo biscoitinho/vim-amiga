@@ -586,7 +586,7 @@ function netrw#Explore(indx,dosplit,style,...)
         if dirname !~ '^[a-zA-Z]:' && dirname !~ '^\\\\\w\+' && dirname !~ '^//\w\+'
           let dirname= b:netrw_curdir."/".dirname
         endif
-      elseif dirname !~ '^/'
+      elseif !isabsolutepath(dirname)
         let dirname= b:netrw_curdir."/".dirname
       endif
       call netrw#LocalBrowseCheck(dirname)
@@ -791,7 +791,7 @@ function netrw#Explore(indx,dosplit,style,...)
           else
             let s:explore_match= s:explore_match.'\|\<'.escape(strpart(fname,dirlen),g:netrw_markfileesc).'\>'
           endif
-        elseif fname !~ '^/' && fname != prvfname
+        elseif !isabsolutepath(fname) && fname != prvfname
           if s:explore_match == ""
             let s:explore_match= '\<'.escape(fname,g:netrw_markfileesc).'\>'
           else
@@ -3296,7 +3296,7 @@ function s:NetrwFile(fname)
                 let ret= netrw#fs#ComposePath(b:netrw_curdir,fname)
             endif
 
-        elseif fname =~ '^/'
+        elseif isabsolutepath(fname)
             " not windows, full path given
             let ret= fname
         else
@@ -3991,7 +3991,7 @@ function s:NetrwBrowseChgDir(islocal, newdir, cursor, ...)
             endif
         endif
 
-    elseif newdir =~ '^/'
+    elseif isabsolutepath(newdir)
         " ----------------------------------------------------
         " NetrwBrowseChgDir: just go to the new directory spec {{{3
         " ----------------------------------------------------
@@ -4024,8 +4024,12 @@ function s:NetrwBrowseChgDir(islocal, newdir, cursor, ...)
         if has("amiga")
             " amiga
             if a:islocal
-                let dirname= substitute(dirname,'^\(.*[/:]\)\([^/]\+$\)','\1','')
+                " "Work:a/b/" -> "Work:a", "Work:a/" -> "Work:", "Work:/" -> "Work:"
                 let dirname= substitute(dirname,'/$','','')
+                let dirname= substitute(dirname,'^\(.*[/:]\)[^/:]\+$','\1','')
+                if dirname !~ ':$'
+                    let dirname= substitute(dirname,'/$','','')
+                endif
             else
                 let dirname= substitute(dirname,'^\(.*[/:]\)\([^/]\+/$\)','\1','')
             endif
@@ -8500,7 +8504,7 @@ function s:NetrwLocalListingList(dirname,setmaxfilenamelen)
     let filelist   = map(['.', '..'] + readdir(dirname), 'netrw#fs#PathJoin(dirname, v:val)')
 
     if g:netrw_cygwin == 0 && has("win32")
-    elseif index(filelist,'..') == -1 && dirname !~ '/'
+    elseif index(filelist,'..') == -1 && dirname !~ '/' && !has("amiga")
         " include ../ in the glob() entry if its missing
         let filelist= filelist+[netrw#fs#ComposePath(dirname,"../")]
     endif
@@ -8539,8 +8543,9 @@ function s:NetrwLocalListingList(dirname,setmaxfilenamelen)
                     " normal file
                     let pfile= filename
                 endif
-            elseif executable(filename)
-                " indicate an executable
+            elseif !has("amiga") && executable(filename)
+                " indicate an executable (on the Amiga nearly every file has
+                " the "e" protection bit, so this would mark them all)
                 let pfile= filename."*"
             else
                 " normal file

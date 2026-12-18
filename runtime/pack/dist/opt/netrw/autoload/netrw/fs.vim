@@ -12,6 +12,9 @@ function! netrw#fs#PathJoin(...)
     for arg in a:000
         if empty(path)
             let path = arg
+        elseif has('amiga') && path =~ '[:/]$'
+            " "Work:" + "a" is "Work:a"; "Work:/a" would be in the parent.
+            let path .= arg
         else
             let path .= slash . arg
         endif
@@ -92,7 +95,8 @@ endfunction
 function! netrw#fs#Cwd(doesc)
     let curdir = substitute(getcwd(), '\\', '/', 'ge')
 
-    if curdir !~ '[\/]$'
+    " On the Amiga "Work:" is a directory and "Work:/" is its parent.
+    if curdir !~ '[\/]$' && !(has('amiga') && curdir =~ ':$')
         let curdir .= '/'
     endif
 
