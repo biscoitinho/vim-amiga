@@ -2536,6 +2536,12 @@ get_cmd_output_as_rettv(
     int		flags = SHELL_SILENT;
     int		use_argv = FALSE;
     char	**argv = NULL;
+    char_u	*cmd = NULL;
+#if !defined(UNIX) && !defined(MSWIN)
+    garray_T	joined;
+
+    ga_init2(&joined, 1, 200);
+#endif
     int		argc = 0;
 
     rettv->v_type = VAR_STRING;
@@ -2641,7 +2647,24 @@ get_cmd_output_as_rettv(
 	    emsg(_(e_invalid_argument));
 	    goto errret;
 	}
+#if defined(UNIX) || defined(MSWIN)
 	use_argv = TRUE;
+#else
+	// No direct execution on this system: join the arguments and let the
+	// shell run them.
+	{
+	    int		i;
+
+	    for (i = 0; i < argc; ++i)
+	    {
+		if (i > 0)
+		    ga_append(&joined, ' ');
+		ga_concat(&joined, (char_u *)argv[i]);
+	    }
+	    ga_append(&joined, NUL);
+	    cmd = (char_u *)joined.ga_data;
+	}
+#endif
 
 	if (p_verbose > 3)
 	{
@@ -2679,10 +2702,13 @@ get_cmd_output_as_rettv(
 	char_u		*end;
 	int		i;
 
+#if defined(UNIX) || defined(MSWIN)
 	if (use_argv)
 	    res = mch_get_cmd_output_direct(argv, infile, flags, &len);
 	else
-	    res = get_cmd_output(tv_get_string(&argvars[0]), infile, flags, &len);
+#endif
+	    res = get_cmd_output(cmd != NULL ? cmd : tv_get_string(&argvars[0]),
+							  infile, flags, &len);
 	if (res == NULL)
 	    goto errret;
 
@@ -2722,10 +2748,13 @@ get_cmd_output_as_rettv(
     }
     else
     {
+#if defined(UNIX) || defined(MSWIN)
 	if (use_argv)
 	    res = mch_get_cmd_output_direct(argv, infile, flags, NULL);
 	else
-	    res = get_cmd_output(tv_get_string(&argvars[0]), infile, flags, NULL);
+#endif
+	    res = get_cmd_output(cmd != NULL ? cmd : tv_get_string(&argvars[0]),
+							  infile, flags, NULL);
 #  ifdef USE_CRNL
 	// translate <CR><NL> into <NL>
 	if (res != NULL)
@@ -2747,6 +2776,9 @@ get_cmd_output_as_rettv(
     }
 
 errret:
+#if !defined(UNIX) && !defined(MSWIN)
+    ga_clear(&joined);
+#endif
     if (argv != NULL)
     {
 	int i;

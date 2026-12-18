@@ -586,7 +586,7 @@ get_fib(char_u *fname)
     fib = ALLOC_ONE(struct FileInfoBlock);
 #endif
     if (fib == NULL)
-	return;
+	return NULL;
 
     flock = safe_Lock((UBYTE *)fname, (long)ACCESS_READ);
     if (flock == (BPTR)NULL || !Examine(flock, fib))
@@ -1450,7 +1450,7 @@ mch_expandpath(
     LONG		Result;
     char_u		*starbuf, *sp, *dp;
     int			start_len;
-    int			matches;
+    int			matches = 0;
 #ifdef __amigaos4__
     struct TagItem	AnchorTags[] = {
 	{ADO_Strlen, ANCHOR_BUF_SIZE},

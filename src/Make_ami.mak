@@ -66,8 +66,14 @@ LDFLAGS = -ldebug -lm -noixemul
 else
 # Classic AmigaOS 3.x (68k) with bebbo-gcc and libnix.
 # Build: make -f Make_ami.mak UNM=AmigaOS3 CC=m68k-amigaos-gcc BUILD=normal
-CFLAGS += -noixemul -std=gnu99 -DWORDS_BIGENDIAN -DHAVE_ERRNO_H
+CFLAGS += -noixemul -std=gnu99 -DWORDS_BIGENDIAN -DHAVE_ERRNO_H \
+	-DUP_BC_PC_EXTERN -DOSPEED_EXTERN
 LDFLAGS = -noixemul -lm -lsocket
+# Target CPU, e.g. AMIGA_CPU=-m68020-60 for faster code on 68020 and up.
+# Empty (the default) builds plain 68000 code.
+AMIGA_CPU ?=
+CFLAGS += $(AMIGA_CPU)
+LDFLAGS += $(AMIGA_CPU)
 endif
 endif
 endif
