@@ -1,0 +1,10 @@
+" System vimrc for Vim on the Amiga (VIM:vimrc).  Loaded before the user's
+" vimrc; defaults.vim is still used when there is no user vimrc.
+
+" The old backtracking regexp engine is about twice as fast as the NFA one
+" for the syntax patterns of help files.
+set regexpengine=1
+
+" Don't highlight Vim code examples in help files: that pulls in the whole
+" Vim syntax three times and makes loading and scrolling help much slower.
+let g:help_example_languages = {}

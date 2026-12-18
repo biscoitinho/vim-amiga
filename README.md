@@ -1,3 +1,17 @@
+# Vim for classic AmigaOS
+
+> **This is a fork of [Vim](https://github.com/vim/vim) 9.2 that builds and
+> runs on classic AmigaOS 3.x (m68k, 68020+).** It fixes the AmigaOS 3
+> build and several bugs that only appear on the 68k, and makes the netrw
+> file browser understand AmigaDOS paths.
+>
+> - **Installing, speed tips, and a record of every change and why it was
+>   needed:** [amiga/README.md](amiga/README.md)
+> - **Build:** `cd src && make -f Make_ami.mak UNM=AmigaOS3 CC=m68k-amigaos-gcc BUILD=normal AMIGA_CPU=-m68020-60`
+>   with [m68k-amigaos-gcc](https://github.com/AmigaPorts/m68k-amigaos-gcc)
+>
+> The original Vim README follows.
+
 # [![Vim The editor](https://github.com/vim/vim/raw/master/runtime/vimlogo.gif)](https://www.vim.org)
 
 [![Github Build status](https://github.com/vim/vim/workflows/GitHub%20CI/badge.svg)](https://github.com/vim/vim/actions?query=workflow%3A%22GitHub+CI%22)
