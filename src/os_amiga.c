@@ -64,6 +64,17 @@ unsigned long __stack = 1048576;
 unsigned long __stack = 262144;
 #endif
 
+#if defined(__GNUC__) && defined(AMIGA) && !defined(__amigaos4__) \
+	&& !defined(__AROS__) && !defined(__MORPHOS__)
+/*
+ * libnix's malloc() gets memory from the system in blocks of this size and
+ * may walk all of them on an allocation.  With its default of 16 KiB Vim
+ * ends up with hundreds of blocks.  libnix reads the size through a pointer.
+ */
+static unsigned long vim_memory_step = 262144;
+unsigned long *__MEMORY_STEP = &vim_memory_step;
+#endif
+
 /*
  * At this point TRUE and FALSE are defined as 1L and 0L, but we want 1 and 0.
  */
