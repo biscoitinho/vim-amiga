@@ -386,7 +386,13 @@ compile_fill_jump_to_end(endlabel_T **el, int jump_where, cctx_T *cctx)
 	isn_T	    *isn;
 
 	isn = ((isn_T *)instr->ga_data) + cur->el_end_label;
-	isn->isn_arg.jump.jump_where = jump_where;
+	// ISN_WHILE has its own argument struct; "while_end" is not at the
+	// same offset as "jump_where" when "int" is only 2-byte aligned
+	// (m68k).
+	if (isn->isn_type == ISN_WHILE)
+	    isn->isn_arg.whileloop.while_end = jump_where;
+	else
+	    isn->isn_arg.jump.jump_where = jump_where;
 	*el = cur->el_next;
 	vim_free(cur);
     }
