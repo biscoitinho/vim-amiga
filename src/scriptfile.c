@@ -1000,7 +1000,11 @@ theend:
     static int
 load_pack_plugin(char_u *fname)
 {
+#if defined(VMS) || defined(AMIGA) // VMS and Amiga don't handle the "**".
+    static char *plugpat = "%s/plugin/*.vim";
+#else
     static char *plugpat = "%s/plugin/**/*.vim";
+#endif
     static char *ftpat = "%s/ftdetect/*.vim";
     int		len;
     char_u	*ffname = fix_fname(fname);
