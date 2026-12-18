@@ -68,7 +68,9 @@ else
 # Build: make -f Make_ami.mak UNM=AmigaOS3 CC=m68k-amigaos-gcc BUILD=normal
 CFLAGS += -noixemul -std=gnu99 -DWORDS_BIGENDIAN -DHAVE_ERRNO_H \
 	-DUP_BC_PC_EXTERN -DOSPEED_EXTERN
-LDFLAGS = -noixemul -lm -lsocket
+# libnix only swaps to the __stack size set in os_amiga.c when its
+# swapstack module is linked in, and nothing references it by default.
+LDFLAGS = -noixemul -lm -lsocket -Wl,-u,___stkinit
 # Target CPU, e.g. AMIGA_CPU=-m68020-60 for faster code on 68020 and up.
 # Empty (the default) builds plain 68000 code.
 AMIGA_CPU ?=
