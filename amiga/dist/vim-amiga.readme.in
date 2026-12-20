@@ -1,0 +1,105 @@
+Short:        Vim, the programmer's text editor
+Author:       Bram Moolenaar and the Vim team, AmigaOS 3 build by @AUTHOR@
+Uploader:     @UPLOADER@
+Type:         text/edit
+Version:      @VERSION@
+Architecture: m68k-amigaos >= 3.0.0
+Requires:     68020+, 8 MB RAM recommended, 35 MB of disk space
+Distribution: Aminet
+URL:          https://github.com/biscoitinho/vim-amiga
+
+Vim for classic AmigaOS
+=======================
+
+Version @VERSION@, built @DATE@.
+
+Vim is the well known programmer's text editor.  This is the current
+release, 9.2, built from the official sources for AmigaOS 3.x with
+bebbo's m68k-amigaos-gcc and libnix (no ixemul.library needed).
+
+Everything a modern Vim has that does not need Unix or a GUI works:
+syntax highlighting for hundreds of languages, the full :help, Vim
+script and Vim9 script, plugins and packages (:packadd), undo
+history, registers, macros, folding, completion, split windows and
+tabs, and the netrw file browser, which understands AmigaDOS paths
+(Work:, Work:Docs/, going up with "-").
+
+
+Installation
+------------
+
+1. Copy the Vim drawer anywhere, for example to Work:
+
+2. Add these lines to S:User-Startup (change Work:Vim to where you
+   put it):
+
+     Assign VIM: Work:Vim/runtime
+     Path Work:Vim ADD
+
+   Vim needs the VIM: assign to find its runtime files; without it
+   it stops with error E1187.  If your Shell windows do not get the
+   path (some Workbench replacements do not pass it on), put the
+   Path line in S:Shell-Startup instead.
+
+3. Reboot, open a Shell and type:  vim
+
+runtime/vimrc holds a few settings that make Vim faster on a 68k
+(see below).  Your own settings go in S:.vimrc or VIM:.vimrc.
+
+
+Speed
+-----
+
+A 68k is roughly a hundred times slower than a current PC, and Vim
+9.2 is much bigger than the Vim 5 and 6 that Amigas used to run.
+On an emulated 68040 with JIT (Amiberry), with the supplied vimrc:
+
+  load :help                      0.9 s
+  scroll 60 lines of :help        0.2 s
+  load a 64 KB C file             0.4 s
+  scroll 100 lines of it          0.2 s
+  netrw: list a directory         2.9 s  (0.2 s when listed again)
+
+The supplied runtime/vimrc uses the faster backtracking regexp
+engine, switches off highlighting of Vim code examples in help
+files, and makes netrw keep its directory listings.  On a real
+68030 Vim will be noticeably slower; type :syntax off when a big
+file scrolls too slowly.
+
+
+Tested on
+---------
+
+PiMiga 5 (AmigaOS 3.9, 68040, RTG screen) in Amiberry 8.5, in the
+standard Shell window and in ViNCEd.  It has not been tried on real
+hardware yet; reports are welcome on GitHub.
+
+
+Limitations
+-----------
+
+- No timers, jobs or channels (they need Unix or Windows).
+- executable() cannot tell what is executable on AmigaOS 3.
+- system() with a list of arguments joins them with spaces.
+- netrw over the network (ftp, scp, http) has not been tried.
+
+
+Source code and changes
+-----------------------
+
+The source, with every change explained, is at
+https://github.com/biscoitinho/vim-amiga (branch "amiga").  The
+changes make Vim 9.2 build with m68k-amigaos-gcc and libnix, fix a
+Vim9 script crash on the 68k (unaligned jump instructions), let
+:packadd find plugins, make system() pass its arguments, speed up
+memory allocation, and teach netrw AmigaDOS paths.
+
+The same text is in ReadMe.md in the archive.
+
+
+License
+-------
+
+Vim is Charityware, see LICENSE.  You can use and copy it as much
+as you like, but you are encouraged to make a donation to help
+orphans in Uganda.  See :help uganda.

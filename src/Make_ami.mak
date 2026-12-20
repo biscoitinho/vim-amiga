@@ -7,7 +7,9 @@ LD = $(CC)
 UNM ?= $(shell uname)
 DEBUG ?= no
 BUILD ?= huge
-CFLAGS = -c -O3
+# Optimisation level, e.g. OPT=-O2.
+OPT ?= -O3
+CFLAGS = -c $(OPT)
 
 # Common compiler flags
 CFLAGS += \

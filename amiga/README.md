@@ -104,6 +104,26 @@ let g:help_example_languages = {}   " no Vim highlighting of help examples
 If scrolling still feels slow with some file type, `:syntax off` makes it
 fast again.
 
+With the whole `amiga/vimrc` in place (it also makes netrw keep directory
+listings), the same emulated 68040 gives:
+
+| What | Amiga |
+|------|------:|
+| load `:help` | 0.92 s |
+| scroll 60 lines of `:help` | 0.16 s |
+| load a 64 KB C file | 0.40 s |
+| scroll 100 lines of it, syntax on | 0.23 s |
+| netrw: list `runtime/` | 2.9 s |
+| netrw: list it again (cached) | 0.23 s |
+
+Compiler options were compared too. `-O3` (the default) was a few percent
+faster than `-O2`, `-O2 -m68040` and `-Os`, so they are not worth it; the
+binary built with `-Os` is 1.5 MB smaller, though. Pick the level with
+`OPT=`, for example `OPT=-Os`.
+
+A real 68030 is probably several times slower than this emulated 68040. On
+such a machine, turn syntax highlighting off for big files.
+
 ## What was changed and why
 
 All changes are in the first commits on the `amiga` branch, on top of
@@ -202,6 +222,18 @@ m68k-amigaos-strip vim
 - For the profiling build add `PROFILE=yes` and use `BUILD=huge`.
 - The makefile does not track header dependencies, so run `make clean`
   (with the same variables) after you change any options.
+
+To make the Aminet archive (`amiga/dist/out/vim-amiga.lha` and its
+`.readme`) from a finished build, you also need vamos from
+[amitools](https://github.com/cnvogelg/amitools) and an Amiga `lha` binary:
+
+```sh
+AMINET_AUTHOR="Your Name" AMINET_UPLOADER="you@example.com" \
+AMIGA_LHA=/path/to/lha amiga/dist/mkdist.sh
+```
+
+It leaves out the test files and what needs a GUI or a network, and puts
+`amiga/vimrc` in as `runtime/vimrc`.
 
 ## Known limitations
 

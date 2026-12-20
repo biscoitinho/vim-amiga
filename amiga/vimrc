@@ -8,3 +8,14 @@ set regexpengine=1
 " Don't highlight Vim code examples in help files: that pulls in the whole
 " Vim syntax three times and makes loading and scrolling help much slower.
 let g:help_example_languages = {}
+
+" netrw: keep directory listings and reuse them, so going back to a
+" directory you have seen is instant (about 0.2 s instead of 2 s), and skip
+" the banner.  Press Ctrl-L in netrw to read a directory again.
+let g:netrw_fastbrowse = 2
+let g:netrw_banner = 0
+
+" Don't highlight very long lines past column 300, and don't redraw while
+" macros run: both save time on a 68k.
+set synmaxcol=300
+set lazyredraw
