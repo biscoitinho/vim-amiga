@@ -38,6 +38,10 @@ cp "$root/amiga/vimrc" "$out/Vim/runtime/vimrc"
 
 cp "$root/amiga/README.md" "$out/Vim/ReadMe.md"
 cp "$root/LICENSE" "$out/Vim/LICENSE"
+# The S:User-Startup block amipkg installs (vim in C:, the runtime in
+# SYS:Programs/Vim); a copy by hand uses the lines from the readme instead.
+mkdir -p "$out/Vim/S"
+printf '%s\n' 'Assign VIM: SYS:Programs/Vim/runtime' > "$out/Vim/S/User-Startup_Vim"
 sed -e "s|@VERSION@|$version|g" -e "s|@DATE@|$date|g" \
     -e "s|@AUTHOR@|$AMINET_AUTHOR|g" -e "s|@UPLOADER@|$AMINET_UPLOADER|g" \
     "$here/vim-amiga.readme.in" > "$out/vim-amiga.readme"
