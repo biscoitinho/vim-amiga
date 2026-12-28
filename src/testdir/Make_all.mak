@@ -256,6 +256,7 @@ NEW_TESTS = \
 	test_plugin_matchit \
 	test_plugin_matchparen \
 	test_plugin_netrw \
+	test_plugin_open \
 	test_plugin_osc52 \
 	test_plugin_phpcomplete \
 	test_plugin_python3complete \
@@ -265,6 +266,7 @@ NEW_TESTS = \
 	test_plugin_tohtml \
 	test_plugin_tutor \
 	test_plugin_vimball \
+	test_plugin_vimgoto \
 	test_plugin_zip \
 	test_plus_arg_edit \
 	test_popup \
@@ -543,6 +545,7 @@ NEW_TESTS_RES = \
 	test_plugin_matchit.res \
 	test_plugin_matchparen.res \
 	test_plugin_netrw.res \
+	test_plugin_open.res \
 	test_plugin_osc52.res \
 	test_plugin_phpcomplete.res \
 	test_plugin_python3complete.res \
@@ -552,6 +555,7 @@ NEW_TESTS_RES = \
 	test_plugin_tohtml.res \
 	test_plugin_tutor.res \
 	test_plugin_vimball.res \
+	test_plugin_vimgoto.res \
 	test_plugin_zip.res \
 	test_plus_arg_edit.res \
 	test_popup.res \

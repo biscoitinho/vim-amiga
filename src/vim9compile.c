@@ -630,7 +630,9 @@ set_var_type(lvar_T *lvar, type_T *type_arg, cctx_T *cctx)
 	else
 	{
 	    type = copy_type(type, cctx->ctx_type_list);
-	    type->tt_flags |= TTFLAG_CONST;
+	    // when out of memory the type is not a copy, it must not be changed
+	    if (type != type_arg)
+		type->tt_flags |= TTFLAG_CONST;
 	}
     }
     lvar->lv_type = type;
@@ -817,6 +819,7 @@ find_imported(char_u *name, size_t len, int load)
     if (ret != NULL && load && (ret->imp_flags & IMP_FLAGS_AUTOLOAD))
     {
 	scid_T	actual_sid = 0;
+	scid_T	sid = ret->imp_sid;
 	int	save_emsg_off = emsg_off;
 
 	// "emsg_off" will be set when evaluating an expression silently, but
@@ -826,11 +829,15 @@ find_imported(char_u *name, size_t len, int load)
 
 	// script found before but not loaded yet
 	ret->imp_flags &= ~IMP_FLAGS_AUTOLOAD;
-	(void)do_source(SCRIPT_ITEM(ret->imp_sid)->sn_name, FALSE,
+	(void)do_source(SCRIPT_ITEM(sid)->sn_name, FALSE,
 						       DOSO_NONE, &actual_sid);
+	// The script may have sourced the current script again, which frees
+	// the imports, find the import again.
+	ret = find_imported_in_script(name + off, len - off,
+							  current_sctx.sc_sid);
 	// If the script is a symlink it may be sourced with another name, may
 	// need to adjust the script ID for that.
-	if (actual_sid != 0)
+	if (ret != NULL && actual_sid != 0 && ret->imp_sid == sid)
 	    ret->imp_sid = actual_sid;
 
 	emsg_off = save_emsg_off;
@@ -3192,10 +3199,12 @@ compile_assign_list_check_rhs_type(cctx_T *cctx, cac_T *cac)
 
 /*
  * In a list assignment statement, if a constant list was used, check the
- * length.  Returns OK if the length check succeeds.  Returns FAIL otherwise.
+ * length.  "instr_start" is the index of the first instruction of the RHS
+ * expression.  Returns OK if the length check succeeds.  Returns FAIL
+ * otherwise.
  */
     static int
-compile_assign_list_check_length(cctx_T *cctx, cac_T *cac)
+compile_assign_list_check_length(cctx_T *cctx, cac_T *cac, int instr_start)
 {
     int	needed_list_len;
     int	did_check = FALSE;
@@ -3207,8 +3216,25 @@ compile_assign_list_check_length(cctx_T *cctx, cac_T *cac)
     {
 	isn_T	*isn = ((isn_T *)cac->cac_instr->ga_data) +
 						cac->cac_instr->ga_len - 1;
+	int	only_value = TRUE;
+	int	idx;
 
-	if (isn->isn_type == ISN_NEWLIST || isn->isn_type == ISN_NEWTUPLE)
+	// If an instruction jumps past the end, the list is only one branch
+	// of "cond ? a : b" or "a ?? b" and the value may be another list.
+	for (idx = instr_start; idx < cac->cac_instr->ga_len - 1; ++idx)
+	{
+	    isn_T	*jump = ((isn_T *)cac->cac_instr->ga_data) + idx;
+
+	    if (jump->isn_type == ISN_JUMP
+		    && jump->isn_arg.jump.jump_where >= cac->cac_instr->ga_len)
+	    {
+		only_value = FALSE;
+		break;
+	    }
+	}
+
+	if (only_value && (isn->isn_type == ISN_NEWLIST
+					    || isn->isn_type == ISN_NEWTUPLE))
 	{
 	    // a size of -1 is used for null_list and null_tuple, they have no
 	    // items
@@ -3241,6 +3267,7 @@ compile_assign_list_check_length(cctx_T *cctx, cac_T *cac)
 compile_assign_list_expr(cctx_T *cctx, cac_T *cac)
 {
     char_u *whitep;
+    int	    instr_start;
 
     whitep = cac->cac_op + cac->cac_oplen;
 
@@ -3248,6 +3275,7 @@ compile_assign_list_expr(cctx_T *cctx, cac_T *cac)
 	return NULL;
 
     // compile RHS expression
+    instr_start = cctx->ctx_instr.ga_len;
     if (compile_expr0(&cac->cac_nextc, cctx) == FAIL)
 	return NULL;
 
@@ -3259,7 +3287,7 @@ compile_assign_list_expr(cctx_T *cctx, cac_T *cac)
 	return NULL;
 
     // If a constant list was used we can check the length right here.
-    if (compile_assign_list_check_length(cctx, cac) == FAIL)
+    if (compile_assign_list_check_length(cctx, cac, instr_start) == FAIL)
 	return FAIL;
 
     return cac->cac_nextc;
@@ -5150,6 +5178,9 @@ compile_dfunc_ufunc_cleanup(
 	emsg(_(e_compiling_def_function_failed));
 }
 
+// Nesting of compiling generic functions, see compile_def_function().
+static int generic_compile_depth = 0;
+
 /*
  * After ex_function() has collected all the function lines: parse and compile
  * the lines into instructions.
@@ -5182,6 +5213,20 @@ compile_def_function(
     int		save_cmod_flags = cmdmod.cmod_flags;
     int		do_estack_push;
     int		new_def_function = FALSE;
+    bool	is_generic = IS_GENERIC_FUNC(ufunc);
+
+    // Compiling a generic function instance may compile another one, e.g.
+    // with a type argument that is nested deeper each time.  Limit this
+    // like a recursive function call.
+    if (is_generic)
+    {
+	if (generic_compile_depth >= p_mfd)
+	{
+	    emsg(_(e_function_call_depth_is_higher_than_maxfuncdepth));
+	    return FAIL;
+	}
+	++generic_compile_depth;
+    }
 
     // allocated lines are freed at the end
     ga_init2(&lines_to_free, sizeof(char_u *), 50);
@@ -5189,7 +5234,11 @@ compile_def_function(
     // Initialize the ufunc and the compilation context
     if (compile_dfunc_ufunc_init(ufunc, outer_cctx, compile_type,
 						&new_def_function) == FAIL)
+    {
+	if (is_generic)
+	    --generic_compile_depth;
 	return FAIL;
+    }
 
     compile_dfunc_cctx_init(&cctx, outer_cctx, ufunc, compile_type);
 
@@ -5283,6 +5332,8 @@ erret:
     ga_clear_strings(&lines_to_free);
     free_locals(&cctx);
     ga_clear(&cctx.ctx_type_stack);
+    if (is_generic)
+	--generic_compile_depth;
     return ret;
 }
 
