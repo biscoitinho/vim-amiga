@@ -100,16 +100,88 @@ static int sortcmp(const void *a, const void *b);
  * request).  Setting pr_WindowPtr to -1 suppresses the requester and makes
  * Lock() return NULL immediately.  See dos.library/ErrorReport.
  */
+/*
+ * Translate the Unix "." and ".." path components in "name" to AmigaDOS
+ * syntax: "." is dropped (the current directory is ""), ".." becomes an
+ * empty component ("/" means parent).  Real Amiga filesystems (FFS, PFS3,
+ * SFS) take "." literally as a file name, only host filesystems in emulators
+ * happen to understand it.  Returns NULL when "name" has no such component,
+ * otherwise an allocated string the caller must free.
+ */
+    static char_u *
+amiga_unix_dots(char_u *name)
+{
+    char_u	*p, *comp, *res, *dp;
+    int		found = FALSE;
+    int		last_normal = FALSE;
+    size_t	clen;
+
+    p = vim_strrchr(name, ':');
+    p = (p == NULL) ? name : p + 1;
+    for (comp = p; ; )
+    {
+	char_u *e = vim_strchr(comp, '/');
+
+	clen = (e == NULL) ? STRLEN(comp) : (size_t)(e - comp);
+	if ((clen == 1 && comp[0] == '.')
+		|| (clen == 2 && comp[0] == '.' && comp[1] == '.'))
+	    found = TRUE;
+	if (e == NULL)
+	    break;
+	comp = e + 1;
+    }
+    if (!found)
+	return NULL;
+
+    res = alloc(STRLEN(name) + 2);
+    if (res == NULL)
+	return NULL;
+    dp = res;
+    mch_memmove(dp, name, (size_t)(p - name));
+    dp += p - name;
+    for (comp = p; ; )
+    {
+	char_u *e = vim_strchr(comp, '/');
+
+	clen = (e == NULL) ? STRLEN(comp) : (size_t)(e - comp);
+	if (clen == 1 && comp[0] == '.')
+	    ;				// current directory: drop it
+	else if (clen == 0 || (clen == 2 && comp[0] == '.' && comp[1] == '.'))
+	{
+	    if (clen == 0 && e == NULL)
+		break;			// trailing slash
+	    *dp++ = '/';		// parent directory
+	    last_normal = FALSE;
+	}
+	else
+	{
+	    mch_memmove(dp, comp, clen);
+	    dp += clen;
+	    *dp++ = '/';
+	    last_normal = TRUE;
+	}
+	if (e == NULL)
+	    break;
+	comp = e + 1;
+    }
+    if (last_normal)
+	--dp;				// no slash after the last name
+    *dp = NUL;
+    return res;
+}
+
     static BPTR
 safe_Lock(UBYTE *name, long mode)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
     APTR oldwin = me->pr_WindowPtr;
     BPTR flock;
+    char_u *fixed = amiga_unix_dots((char_u *)name);
 
     me->pr_WindowPtr = (APTR)-1L;
-    flock = Lock(name, mode);
+    flock = Lock(fixed != NULL ? (UBYTE *)fixed : name, mode);
     me->pr_WindowPtr = oldwin;
+    vim_free(fixed);
     return flock;
 }
 
