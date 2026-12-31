@@ -104,6 +104,9 @@ The same text is in ReadMe.md in the archive.
 History
 -------
 
+2026-12-31  ":e ." and "." / ".." in paths now work on real Amiga
+            filesystems (FFS, PFS3, SFS); before, netrw could not
+            open the current directory there ([Permission denied])
 2026-12-28  9.2.1611: the security fixes 9.2.1606-1611 (modeline
             key codes CVE-2026-160591, ruby, cucumber, netrw, gf,
             backticks in directory names)
